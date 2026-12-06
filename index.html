@@ -1,1 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malipesa — Aviator</title>
+  <style>
+    :root {
+      --bg: #090b10;
+      --panel: #141821;
+      --panel-2: #1c2230;
+      --border: #283042;
+      --red: #e51937;
+      --green: #16a34a;
+      --green-bright: #22c55e;
+      --orange: #ea580c;
+      --yellow: #facc15;
+      --blue: #38bdf8;
+      --purple: #c084fc;
+      --pink: #f472b6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: #10141d;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-tag {
+      background: var(--red);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+
+    .wallet-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .bal-pill {
+      background: #0b1912;
+      border: 1px solid #166534;
+      color: #4ade80;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    .top-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .top-dep { background: var(--green); }
+    .top-wit { background: var(--panel-2); border: 1px solid var(--border); }
+    .top-guide { background: #1e293b; color: #e2e8f0; }
+
+    .wrap {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      scrollbar-width: none;
+    }
+    .history-strip::-webkit-scrollbar { display: none; }
+
+    .m-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: var(--panel-2);
+      white-space: nowrap;
+    }
+    .m-low { color: var(--blue); }
+    .m-mid { color: var(--purple); }
+    .m-high { color: var(--pink); }
+
+    .game-stage {
+      position: relative;
+      height: 245px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: radial-gradient(circle at 15% 85%, rgba(229, 25, 55, 0.25), transparent 55%),
+                  linear-gradient(180deg, #121726 0%, #090c14 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas#aviatorCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .plane-icon {
+      position: absolute;
+      left: 10%;
+      bottom: 16%;
+      font-size: 2rem;
+      z-index: 2;
+      pointer-events: none;
+      filter: drop-shadow(0 0 10px rgba(229, 25, 55, 0.8));
+    }
+
+    .stage-center { position: relative; z-index: 3; text-align: center; pointer-events: none; }
+
+    .stage-status {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stage-status.away { color: var(--red); }
+
+    .stage-mult {
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
+    }
+    .stage-mult.away { color: var(--red); }
+
+    .bet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    @media (max-width: 640px) {
+      .bet-grid { grid-template-columns: 1fr; }
+      .game-stage { height: 210px; }
+      .stage-mult { font-size: 2.8rem; }
+    }
+
+    .bet-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bet-row { display: flex; gap: 8px; align-items: center; }
+
+    .amt-control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 8px;
+    }
+
+    .amt-control button {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .amt-control input {
+      width: 76px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 800;
+      outline: none;
+    }
+
+    .quick-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    .quick-chips button {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 6px 0;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bet-cta {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1.02rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .cta-green {
+      background: linear-gradient(180deg, var(--green-bright), var(--green));
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+    }
+    .cta-red { background: var(--red); }
+    .cta-orange {
+      background: linear-gradient(180deg, #f97316, var(--orange));
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.4);
+    }
+    .cta-blue { background: #2563eb; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .card h1 { font-size: 1.25rem; color: #f43f5e; margin-bottom: 4px; }
+    .card p { font-size: 0.9rem; color: #cbd5e1; line-height: 1.55; }
+
+    .feed-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .feed-item {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 0.8fr 1fr;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      font-size: 0.8rem;
+      margin-bottom: 5px;
+    }
+
+    .feed-item.win {
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    .secret-panel {
+      display: none;
+      background: #101624;
+      border: 1px solid #3b82f6;
+      border-radius: 14px;
+      padding: 12px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .secret-panel.show { display: flex; }
+
+    .secret-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .secret-top h2 { font-size: 1rem; color: #60a5fa; }
+    .tab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .s-tab {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .s-tab.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+
+    .s-pane { display: none; flex-direction: column; gap: 10px; }
+    .s-pane.active { display: flex; }
+
+    .pred-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    @media (max-width: 640px) { .pred-cards { grid-template-columns: repeat(2, 1fr); } }
+
+    .pred-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      text-align: center;
+    }
+    .pred-card small { color: var(--muted); display: block; margin-bottom: 3px; }
+    .pred-card strong { color: var(--yellow); font-size: 1.15rem; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+    .mini-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .log-list { display: flex; flex-direction: column; gap: 5px; max-height: 180px; overflow-y: auto; }
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      background: var(--panel-2);
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 70;
+    }
+    .backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 390px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-top { display: flex; justify-content: space-between; align-items: center; }
+    .x-btn { background: none; border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+
+    .inp-group { display: flex; flex-direction: column; gap: 5px; }
+    .inp-group label { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .inp-group input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      color: #fff;
+      font-size: 0.98rem;
+      outline: none;
+    }
+
+    .msg { font-size: 0.82rem; color: var(--blue); min-height: 16px; }
+    .msg.err { color: #f87171; }
+    .msg.ok { color: #4ade80; }
+  </style>
+  </head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="logoTap" onclick="tapLogo()">
+      MALIPESA <span class="brand-tag">Aviator</span>
+    </div>
+    <div class="wallet-bar">
+      <div class="bal-pill"><span id="walletBal">0.00</span> KES</div>
+      <button type="button" class="top-btn top-dep" onclick="openMod('depMod')">Deposit</button>
+      <button type="button" class="top-btn top-wit" onclick="openMod('witMod')">Withdraw</button>
+      <a href="#guide" class="top-btn top-guide">Guide</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="secret-panel" id="secretPanel">
+      <div class="secret-top">
+        <h2>Malipesa Predictor &amp; Controls</h2>
+        <button type="button" class="s-tab" onclick="hideSecret()">Lock</button>
+      </div>
+      <div class="tab-row">
+        <button type="button" class="s-tab active" data-p="pPred" onclick="setTab('pPred', this)">Predictor Multipliers</button>
+        <button type="button" class="s-tab" data-p="pBonus" onclick="setTab('pBonus', this)">Deposit &amp; Bonuses</button>
+        <button type="button" class="s-tab" data-p="pDepList" onclick="setTab('pDepList', this)">Customer Deposits</button>
+      </div>
+
+      <div class="s-pane active" id="pPred">
+        <div class="feed-head">
+          <span>UPCOMING MULTIPLIER PREDICTIONS</span>
+          <button type="button" class="s-tab" onclick="genSignals()">Refresh</button>
+        </div>
+        <div class="pred-cards" id="predCards"></div>
+      </div>
+
+      <div class="s-pane" id="pBonus">
+        <div class="two-col">
+          <div class="mini-box">
+            <strong>Lipwa Deposit</strong>
+            <div class="inp-group">
+              <label for="sDepPhone">Phone</label>
+              <input type="tel" id="sDepPhone" placeholder="07XXXXXXXX" />
+            </div>
+            <div class="inp-group">
+              <label for="sDepAmt">Amount (KES)</label>
+              <input type="number" id="sDepAmt" value="100" min="10" />
+            </div>
+            <div class="msg" id="sDepMsg"></div>
+            <button type="button" class="bet-cta cta-green" onclick="secretDeposit()">Send STK</button>
+          </div>
+
+          <div class="mini-box">
+            <strong>Give Customer Bonus</strong>
+            <div class="inp-group">
+              <label for="bonTarget">Customer Phone / Name</label>
+              <input type="text" id="bonTarget" placeholder="0712345678" />
+            </div>
+            <div class="inp-group">
+              <label for="bonAmt">Bonus (KES)</label>
+              <input type="number" id="bonAmt" value="100" min="1" />
+            </div>
+            <div class="msg" id="bonMsg"></div>
+            <button type="button" class="bet-cta cta-blue" onclick="sendBonus()">Give Bonus</button>
+          </div>
+        </div>
+        <div class="mini-box">
+          <strong>Bonus History</strong>
+          <div class="log-list" id="bonusLog"></div>
+        </div>
+      </div>
+
+      <div class="s-pane" id="pDepList">
+        <div class="feed-head">
+          <span>CUSTOMER DEPOSITS</span>
+          <span id="depSum">Total: 0.00 KES</span>
+        </div>
+        <div class="log-list" id="depLog"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h1>Malipesa Aviator</h1>
+      <p>Track round multipliers, test timing strategies, and explore how crash rounds work.</p>
+    </section>
+
+    <div class="history-strip" id="histStrip"></div>
+
+    <section class="game-stage">
+      <canvas id="aviatorCanvas"></canvas>
+      <div class="plane-icon" id="planeIcon">✈️</div>
+      <div class="stage-center">
+        <div class="stage-status" id="stageStatus">In Flight</div>
+        <div class="stage-mult" id="stageMult">1.00x</div>
+      </div>
+    </section>
+
+    <section class="bet-grid">
+      <div class="bet-box">
+        <div class="bet-row">
+          <div class="amt-control">
+            <button type="button" onclick="stepAmt(0, -50)">-</button>
+            <input type="number" id="amt0" value="50" min="10" />
+            <button type="button" onclick="stepAmt(0, 50)">+</button>
+          </div>
+        </div>
+        <div class="quick-chips">
+          <button type="button" onclick="pickAmt(0, 50)">50</button>
+          <button type="button" onclick="pickAmt(0, 100)">100</button>
+          <button type="button" onclick="pickAmt(0, 500)">500</button>
+          <button type="button" onclick="pickAmt(0, 1000)">1,000</button>
+        </div>
+        <button type="button" class="bet-cta cta-green" id="betBtn0" onclick="pressBet(0)">
+          BET 50.00 KES
+        </button>
+      </div>
+
+      <div class="bet-box">
+        <div class="bet-row">
+          <div class="amt-control">
+            <button type="button" onclick="stepAmt(1, -50)">-</button>
+            <input type="number" id="amt1" value="100" min="10" />
+            <button type="button" onclick="stepAmt(1, 50)">+</button>
+          </div>
+        </div>
+        <div class="quick-chips">
+          <button type="button" onclick="pickAmt(1, 50)">50</button>
+          <button type="button" onclick="pickAmt(1, 100)">100</button>
+          <button type="button" onclick="pickAmt(1, 500)">500</button>
+          <button type="button" onclick="pickAmt(1, 1000)">1,000</button>
+        </div>
+        <button type="button" class="bet-cta cta-green" id="betBtn1" onclick="pressBet(1)">
+          BET 100.00 KES
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="feed-head">
+        <span>LIVE BETS</span>
+        <span>142 ONLINE</span>
+      </div>
+      <div id="liveFeed"></div>
+    </section>
+
+    <section class="card" id="guide">
+      <p><strong>How It Works:</strong> The multiplier climbs as the round progresses. Cashing out locks in the current multiplier before the round ends.</p>
+    </section>
+              </main>
+              <div class="backdrop" id="passMod">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Enter Passcode</h3>
+        <button type="button" class="x-btn" onclick="closeMod('passMod')">&times;</button>
+      </div>
+      <div class="inp-group">
+        <label for="passInp">Passcode Key</label>
+        <input type="password" id="passInp" placeholder="Enter passcode" inputmode="numeric" />
+      </div>
+      <div class="msg" id="passMsg"></div>
+      <button type="button" class="bet-cta cta-blue" onclick="checkPass()">Unlock</button>
+    </div>
+  </div>
+
+  <div class="backdrop" id="depMod">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Deposit via Lipwa M-Pesa</h3>
+        <button type="button" class="x-btn" onclick="closeMod('depMod')">&times;</button>
+      </div>
+      <div class="inp-group">
+        <label for="depPhone">M-Pesa Number</label>
+        <input type="tel" id="depPhone" placeholder="07XXXXXXXX or 2547XXXXXXXX" />
+      </div>
+      <div class="inp-group">
+        <label for="depAmt">Amount (KES)</label>
+        <input type="number" id="depAmt" value="100" min="10" />
+      </div>
+      <div class="quick-chips">
+        <button type="button" onclick="document.getElementById('depAmt').value=50">50</button>
+        <button type="button" onclick="document.getElementById('depAmt').value=100">100</button>
+        <button type="button" onclick="document.getElementById('depAmt').value=500">500</button>
+        <button type="button" onclick="document.getElementById('depAmt').value=1000">1,000</button>
+      </div>
+      <div class="msg" id="depMsg"></div>
+      <button type="button" class="bet-cta cta-green" onclick="doDeposit()">Deposit Now</button>
+    </div>
+  </div>
+
+  <div class="backdrop" id="witMod">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Withdraw to M-Pesa</h3>
+        <button type="button" class="x-btn" onclick="closeMod('witMod')">&times;</button>
+      </div>
+      <div class="inp-group">
+        <label for="witPhone">M-Pesa Number</label>
+        <input type="tel" id="witPhone" placeholder="07XXXXXXXX or 2547XXXXXXXX" />
+      </div>
+      <div class="inp-group">
+        <label for="witAmt">Amount (KES) — Bal: <span id="witAvail">0.00</span></label>
+        <input type="number" id="witAmt" value="100" min="50" />
+      </div>
+      <div class="msg" id="witMsg"></div>
+      <button type="button" class="bet-cta cta-orange" onclick="doWithdraw()">Withdraw</button>
+    </div>
+  </div>
+  <script>
+    const PASSCODE = "2580";
+
+    let bal = 0.00;
+    let state = "FLYING";
+    let mult = 1.00;
+    let crashAt = 3.40;
+    let flightT0 = Date.now();
+    let waitLeft = 3.0;
+    let nextRoundTimer = null;
+
+    let taps = 0;
+    let tapReset = null;
+
+    const hist = [1.45, 4.12, 1.18, 9.50, 2.34, 1.76, 6.20, 1.09, 3.88, 2.55];
+    const bets = [
+      { queued: false, active: false, amt: 50 },
+      { queued: false, active: false, amt: 100 }
+    ];
+
+    const runners = [
+      { user: "j***3", stake: 500, cashAt: 1.70, out: false },
+      { user: "k***8", stake: 1000, cashAt: 2.50, out: false },
+      { user: "m***2", stake: 200, cashAt: 3.90, out: false },
+      { user: "a***5", stake: 600, cashAt: 1.40, out: false }
+    ];
+
+    const depRecords = [];
+    const bonRecords = [];
+
+    const balEl = document.getElementById("walletBal");
+    const witAvailEl = document.getElementById("witAvail");
+    const histStrip = document.getElementById("histStrip");
+    const stageStatus = document.getElementById("stageStatus");
+    const stageMult = document.getElementById("stageMult");
+    const planeIcon = document.getElementById("planeIcon");
+    const liveFeed = document.getElementById("liveFeed");
+    const cvs = document.getElementById("aviatorCanvas");
+    const ctx = cvs && cvs.getContext ? cvs.getContext("2d") : null;
+
+    function syncBal() {
+      balEl.textContent = bal.toFixed(2);
+      witAvailEl.textContent = bal.toFixed(2);
+    }
+
+    function openMod(id) {
+      syncBal();
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeMod(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function tapLogo() {
+      taps += 1;
+      clearTimeout(tapReset);
+      tapReset = setTimeout(() => { taps = 0; }, 1200);
+      if (taps >= 3) {
+        taps = 0;
+        document.getElementById("passInp").value = "";
+        document.getElementById("passMsg").textContent = "";
+        openMod("passMod");
+      }
+    }
+
+    function checkPass() {
+      const code = document.getElementById("passInp").value.trim();
+      const msg = document.getElementById("passMsg");
+      msg.className = "msg";
+      if (code === PASSCODE) {
+        closeMod("passMod");
+        genSignals();
+        drawDepList();
+        drawBonusList();
+        document.getElementById("secretPanel").classList.add("show");
+      } else {
+        msg.classList.add("err");
+        msg.textContent = "Wrong passcode.";
+      }
+    }
+
+    function hideSecret() {
+      document.getElementById("secretPanel").classList.remove("show");
+    }
+
+    function setTab(paneId, btn) {
+      document.querySelectorAll(".s-pane").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".s-tab[data-p]").forEach(b => b.classList.remove("active"));
+      document.getElementById(paneId).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
+    function genSignals() {
+      const items = Array.from({ length: 4 }, (_, i) => ({
+        lbl: `Round +${i + 1}`,
+        val: Number((1.30 + Math.random() * 4.5).toFixed(2))
+      }));
+      document.getElementById("predCards").innerHTML = items.map(x => `
+        <div class="pred-card">
+          <small>${x.lbl}</small>
+          <strong>${x.val.toFixed(2)}x</strong>
+        </div>
+      `).join("");
+    }
+
+    function normPhone(v) {
+      const s = v.replace(/\s+/g, "");
+      if (/^0[17]\d{8}$/.test(s)) return "254" + s.slice(1);
+      if (/^\+254[17]\d{8}$/.test(s)) return s.slice(1);
+      if (/^254[17]\d{8}$/.test(s)) return s;
+      return null;
+    }
+
+    function addDep(phone, amount) {
+      const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      depRecords.unshift({ phone, amount: Number(amount), t });
+      drawDepList();
+    }
+
+    function drawDepList() {
+      const list = document.getElementById("depLog");
+      const sum = depRecords.reduce((a, b) => a + b.amount, 0);
+      document.getElementById("depSum").textContent = `Total: ${sum.toFixed(2)} KES`;
+      if (!depRecords.length) {
+        list.innerHTML = `<div class="log-row"><span>No deposits yet</span><span>0.00 KES</span></div>`;
+        return;
+      }
+      list.innerHTML = depRecords.map(r => `
+        <div class="log-row">
+          <span>${r.phone} <small style="color:var(--muted)">(${r.t})</small></span>
+          <strong style="color:#4ade80">+${r.amount.toFixed(2)} KES</strong>
+        </div>
+      `).join("");
+    }
+
+    function drawBonusList() {
+      const list = document.getElementById("bonusLog");
+      if (!bonRecords.length) {
+        list.innerHTML = `<div class="log-row"><span>No bonuses sent yet</span><span>0.00 KES</span></div>`;
+        return;
+      }
+      list.innerHTML = bonRecords.map(r => `
+        <div class="log-row">
+          <span>${r.who} <small style="color:var(--muted)">(${r.t})</small></span>
+          <strong style="color:#4ade80">+${r.amt.toFixed(2)} KES</strong>
+        </div>
+      `).join("");
+    }
+
+    function sendBonus() {
+      const who = document.getElementById("bonTarget").value.trim() || "Customer";
+      const amt = Number(document.getElementById("bonAmt").value);
+      const msg = document.getElementById("bonMsg");
+      msg.className = "msg";
+      if (!amt || amt < 1) {
+        msg.classList.add("err");
+        msg.textContent = "Enter valid bonus amount.";
+        return;
+      }
+      bal += amt;
+      syncBal();
+      refreshBetBtns();
+      const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      bonRecords.unshift({ who, amt, t });
+      drawBonusList();
+      msg.classList.add("ok");
+      msg.textContent = `Added ${amt.toFixed(2)} KES bonus.`;
+    }
+
+    async function secretDeposit() {
+      const phone = normPhone(document.getElementById("sDepPhone").value);
+      const amt = Number(document.getElementById("sDepAmt").value);
+      const msg = document.getElementById("sDepMsg");
+      msg.className = "msg";
+      if (!phone || !amt || amt < 10) {
+        msg.classList.add("err");
+        msg.textContent = "Valid phone & min 10 KES required.";
+        return;
+      }
+      addDep(phone, amt);
+      msg.classList.add("ok");
+      msg.textContent = `STK logged for ${phone} (${amt} KES).`;
+    }
+
+    async function doDeposit() {
+      const phone = normPhone(document.getElementById("depPhone").value);
+      const amt = Number(document.getElementById("depAmt").value);
+      const msg = document.getElementById("depMsg");
+      msg.className = "msg";
+
+      if (!phone) {
+        msg.classList.add("err");
+        msg.textContent = "Enter valid number (07XXXXXXXX).";
+        return;
+      }
+      if (!amt || amt < 10) {
+        msg.classList.add("err");
+        msg.textContent = "Minimum deposit is 10 KES.";
+        return;
+      }
+
+      addDep(phone, amt);
+      msg.textContent = "Sending Lipwa STK push...";
+
+      try {
+        const r = await fetch("/api/deposit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, amount: amt })
+        });
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        msg.classList.add("ok");
+        msg.textContent = d.message || "Enter M-Pesa PIN on your phone.";
+      } catch {
+        msg.classList.add("err");
+        msg.textContent = "Lipwa /api/deposit endpoint not connected yet.";
+      }
+    }
+
+    async function doWithdraw() {
+      const phone = normPhone(document.getElementById("witPhone").value);
+      const amt = Number(document.getElementById("witAmt").value);
+      const msg = document.getElementById("witMsg");
+      msg.className = "msg";
+
+      if (!phone || !amt || amt < 50 || amt > bal) {
+        msg.classList.add("err");
+        msg.textContent = "Check phone, min 50 KES, and balance.";
+        return;
+      }
+
+      try {
+        const r = await fetch("/api/withdraw", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, amount: amt })
+        });
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        bal -= amt;
+        syncBal();
+        refreshBetBtns();
+        msg.classList.add("ok");
+        msg.textContent = d.message || "Withdrawal sent.";
+      } catch {
+        msg.classList.add("err");
+        msg.textContent = "Lipwa /api/withdraw endpoint not connected yet.";
+      }
+    }
+
+    function drawHist() {
+      histStrip.innerHTML = hist.map(v => {
+        const c = v < 2 ? "m-low" : v < 10 ? "m-mid" : "m-high";
+        return `<span class="m-pill ${c}">${v.toFixed(2)}x</span>`;
+      }).join("");
+    }
+
+    function pickAmt(i, v) {
+      const inp = document.getElementById(`amt${i}`);
+      inp.value = Math.max(10, v);
+      bets[i].amt = Number(inp.value);
+      refreshBetBtns();
+    }
+
+    function stepAmt(i, d) {
+      const inp = document.getElementById(`amt${i}`);
+      inp.value = Math.max(10, Number(inp.value || 10) + d);
+      bets[i].amt = Number(inp.value);
+      refreshBetBtns();
+    }
+
+    [0, 1].forEach(i => {
+      document.getElementById(`amt${i}`).addEventListener("input", e => {
+        bets[i].amt = Math.max(10, Number(e.target.value || 10));
+        refreshBetBtns();
+      });
+    });
+
+    function pressBet(i) {
+      const b = bets[i];
+      const stake = Math.max(10, Number(document.getElementById(`amt${i}`).value || 10));
+      b.amt = stake;
+
+      if (state === "FLYING" && b.active) {
+        bal += stake * mult;
+        b.active = false;
+        syncBal();
+        refreshBetBtns();
+        return;
+      }
+
+      if (b.queued) {
+        bal += b.amt;
+        b.queued = false;
+        syncBal();
+        refreshBetBtns();
+        return;
+      }
+
+      if (!b.active) {
+        if (bal < stake) {
+          openMod("depMod");
+          return;
+        }
+        bal -= stake;
+        b.queued = true;
+        syncBal();
+        refreshBetBtns();
+      }
+    }
+
+    function refreshBetBtns() {
+      [0, 1].forEach(i => {
+        const btn = document.getElementById(`betBtn${i}`);
+        const b = bets[i];
+        btn.className = "bet-cta";
+        if (state === "FLYING" && b.active) {
+          btn.classList.add("cta-orange");
+          btn.textContent = `CASH OUT ${(b.amt * mult).toFixed(2)} KES`;
+        } else if (b.queued) {
+          btn.classList.add("cta-red");
+          btn.textContent = `CANCEL ${b.amt.toFixed(0)} KES`;
+        } else {
+          btn.classList.add("cta-green");
+          btn.textContent = `BET ${b.amt.toFixed(2)} KES`;
+        }
+      });
+    }
+
+    function drawFeed() {
+      const out = [];
+      bets.forEach((b, i) => {
+        if (b.active || b.queued) {
+          out.push(`<div class="feed-item"><strong>You #${i + 1}</strong><span>${b.amt} KES</span><span>-</span><span>${state === "FLYING" && b.active ? "Flying" : "Queued"}</span></div>`);
+        }
+      });
+      runners.forEach(r => {
+        out.push(`<div class="feed-item ${r.out ? "win" : ""}"><span style="color:#cbd5e1">${r.user}</span><span>${r.stake} KES</span><span>${r.out ? r.cashAt.toFixed(2) + "x" : "-"}</span><span>${r.out ? (r.stake * r.cashAt).toFixed(0) + " KES" : "-"}</span></div>`);
+      });
+      liveFeed.innerHTML = out.join("");
+    }
+
+    function nextCrash() {
+      const r = Math.random();
+      if (r < 0.1) return 1.18;
+      return Number(Math.min(15, 1.15 + 1 / (1 - r * 0.85)).toFixed(2));
+    }
+
+    function goWait() {
+      clearTimeout(nextRoundTimer);
+      state = "WAITING";
+      waitLeft = 2.8;
+      mult = 1.00;
+      stageStatus.className = "stage-status";
+      stageMult.className = "stage-mult";
+      planeIcon.style.left = "10%";
+      planeIcon.style.bottom = "16%";
+      planeIcon.style.transform = "rotate(0deg)";
+      runners.forEach(r => {
+        r.out = false;
+        r.cashAt = Number((1.2 + Math.random() * 3.8).toFixed(2));
+      });
+      refreshBetBtns();
+      drawFeed();
+    }
+
+    function goFly() {
+      clearTimeout(nextRoundTimer);
+      state = "FLYING";
+      flightT0 = Date.now();
+      mult = 1.00;
+      crashAt = nextCrash();
+      stageStatus.className = "stage-status";
+      stageStatus.textContent = "In Flight";
+      stageMult.className = "stage-mult";
+      bets.forEach(b => {
+        if (b.queued) {
+          b.queued = false;
+          b.active = true;
+        }
+      });
+      refreshBetBtns();
+      drawFeed();
+    }
+
+    function goAway() {
+      clearTimeout(nextRoundTimer);
+      state = "AWAY";
+      mult = crashAt;
+      stageStatus.textContent = "FLEW AWAY!";
+      stageStatus.classList.add("away");
+      stageMult.textContent = crashAt.toFixed(2) + "x";
+      stageMult.classList.add("away");
+      bets.forEach(b => { b.active = false; });
+      hist.unshift(crashAt);
+      if (hist.length > 14) hist.pop();
+      drawHist();
+      refreshBetBtns();
+      nextRoundTimer = setTimeout(goWait, 1800);
+    }
+
+    function renderCanvas(p) {
+      if (!ctx || !cvs) return;
+      const w = cvs.width = Math.max(1, cvs.offsetWidth);
+      const h = cvs.height = Math.max(1, cvs.offsetHeight);
+      ctx.clearRect(0, 0, w, h);
+
+      if (state !== "FLYING") return;
+      const t = Math.min(1, p);
+      const x0 = w * 0.10;
+      const y0 = h * 0.84;
+      const x1 = x0 + t * (w * 0.68);
+      const y1 = y0 - Math.pow(t, 1.2) * (h * 0.56);
+
+      const g = ctx.createLinearGradient(0, y1, 0, y0);
+      g.addColorStop(0, "rgba(229, 25, 55, 0.36)");
+      g.addColorStop(1, "rgba(229, 25, 55, 0)");
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x1 * 0.6, y0, x1, y1);
+      ctx.lineTo(x1, y0);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x1 * 0.6, y0, x1, y1);
+      ctx.strokeStyle = "#e51937";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    let prevNow = Date.now();
+    function tick() {
+      const now = Date.now();
+      const dt = Math.min(0.25, Math.max(0.02, (now - prevNow) / 1000));
+      prevNow = now;
+
+      if (state === "WAITING") {
+        waitLeft -= dt;
+        stageStatus.textContent = `Next round in ${Math.max(0, waitLeft).toFixed(1)}s`;
+        stageMult.textContent = "1.00x";
+        renderCanvas(0);
+        if (waitLeft <= 0) goFly();
+      } else if (state === "FLYING") {
+        const sec = (now - flightT0) / 1000;
+        mult = Number(Math.pow(Math.E, 0.22 * sec).toFixed(2));
+        stageMult.textContent = mult.toFixed(2) + "x";
+        refreshBetBtns();
+
+        let changed = false;
+        runners.forEach(r => {
+          if (!r.out && mult >= r.cashAt) {
+            r.out = true;
+            changed = true;
+          }
+        });
+        if (changed) drawFeed();
+
+        const prog = sec / 5.5;
+        planeIcon.style.left = `${10 + Math.min(1, prog) * 64}%`;
+        planeIcon.style.bottom = `${16 + Math.pow(Math.min(1, prog), 1.2) * 52}%`;
+        planeIcon.style.transform = `rotate(${-6 - Math.min(1, prog) * 18}deg)`;
+        renderCanvas(prog);
+
+        if (mult >= crashAt) {
+          goAway();
+        }
+      }
+    }
+
+    drawHist();
+    syncBal();
+    genSignals();
+    drawDepList();
+    drawBonusList();
+    goFly();
+    setInterval(tick, 90);
+  </script>
+</body>
+  </html>

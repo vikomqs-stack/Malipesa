@@ -1,1 +1,774 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malipesa — Aviator</title>
+  <style>
+    :root {
+      --bg: #0e0f14;
+      --panel: #181a20;
+      --panel-light: #22252e;
+      --border: #2c303c;
+      --red: #e51937;
+      --green: #28a909;
+      --orange: #d97706;
+      --blue: #38bdf8;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .brand span {
+      color: var(--red);
+      font-style: italic;
+    }
+
+    .wallet-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .balance-box {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 700;
+      color: #4ade80;
+      font-size: 0.88rem;
+    }
+
+    .wallet-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-deposit { background: var(--green); }
+    .btn-withdraw {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-guide-link { background: #334155; color: #f8fafc; }
+
+    .container {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .intro-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .intro-card h1 {
+      font-size: 1.35rem;
+      color: #f43f5e;
+      margin-bottom: 4px;
+    }
+
+    .intro-card p {
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .history-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 4px;
+      scrollbar-width: none;
+    }
+
+    .history-bar::-webkit-scrollbar { display: none; }
+
+    .pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--panel-light);
+      white-space: nowrap;
+    }
+
+    .pill.low { color: var(--blue); }
+    .pill.mid { color: var(--purple); }
+    .pill.high { color: var(--pink); }
+
+    /* Flight Stage with guaranteed active animation */
+    .stage {
+      position: relative;
+      height: 250px;
+      background: radial-gradient(circle at 20% 80%, rgba(229, 25, 55, 0.24), transparent 55%),
+                  linear-gradient(180deg, #13151c 0%, #0b0c10 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+      background-size: 36px 36px;
+      animation: gridDrift 6s linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes gridDrift {
+      from { background-position: 0 0; }
+      to { background-position: -36px 36px; }
+    }
+
+    canvas#flightCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .plane-sprite {
+      position: absolute;
+      left: 12%;
+      bottom: 18%;
+      font-size: 2rem;
+      z-index: 2;
+      pointer-events: none;
+      filter: drop-shadow(0 0 12px rgba(229, 25, 55, 0.75));
+      transition: transform 0.12s linear;
+    }
+
+    .plane-sprite.idle {
+      animation: planeIdle 1.8s ease-in-out infinite;
+    }
+
+    .plane-sprite.crashed {
+      animation: planeCrash 0.45s ease-out forwards;
+    }
+
+    @keyframes planeIdle {
+      0%, 100% { transform: translate(0, 0) rotate(-4deg); }
+      50% { transform: translate(12px, -8px) rotate(3deg); }
+    }
+
+    @keyframes planeCrash {
+      0% { transform: scale(1.15) rotate(-15deg); opacity: 1; }
+      100% { transform: translate(28px, -18px) scale(0.75) rotate(28deg); opacity: 0.45; }
+    }
+
+    .hud {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .hud-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .hud-label.crashed { color: var(--red); }
+
+    .multiplier-display {
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.85);
+    }
+
+    .multiplier-display.crashed { color: var(--red); }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) {
+      .controls-grid { grid-template-columns: 1fr; }
+      .stage { height: 215px; }
+      .multiplier-display { font-size: 2.8rem; }
+    }
+
+    .bet-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+      flex: 1;
+      justify-content: space-between;
+    }
+
+    .stepper button {
+      background: var(--panel-light);
+      border: none;
+      color: var(--text);
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .stepper input {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      text-align: center;
+      width: 70px;
+      font-weight: 700;
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .presets button {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 0;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .action-btn {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .btn-bet {
+      background: var(--green);
+      box-shadow: 0 4px 14px rgba(40, 169, 9, 0.35);
+    }
+
+    .btn-waiting { background: var(--red); }
+
+    .btn-cashout {
+      background: var(--orange);
+      box-shadow: 0 4px 14px rgba(217, 119, 6, 0.4);
+    }
+
+    .btn-accent { background: #2563eb; }
+
+    .feed-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .feed-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .feed-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 0.8fr 1fr;
+      font-size: 0.82rem;
+      padding: 7px 8px;
+      border-radius: 8px;
+      background: var(--panel-light);
+      margin-bottom: 5px;
+      align-items: center;
+    }
+
+    .feed-row.won {
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      background: rgba(40, 169, 9, 0.12);
+    }
+
+    .guide-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      font-size: 0.92rem;
+      color: #cbd5e1;
+      line-height: 1.6;
+    }
+
+    .guide-card strong { color: var(--text); }
+
+    /* Protected Console */
+    .console-card {
+      display: none;
+      background: #141722;
+      border: 1px solid #3b82f6;
+      border-radius: 16px;
+      padding: 14px;
+      gap: 12px;
+      flex-direction: column;
+    }
+
+    .console-card.visible { display: flex; }
+
+    .console-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .console-top h2 { font-size: 1.05rem; color: #60a5fa; }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: #2563eb;
+      border-color: #3b82f6;
+      color: #fff;
+    }
+
+    .tab-pane {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tab-pane.active { display: flex; }
+
+    .predictor-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .pred-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .pred-box .round-tag {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .pred-box .pred-mult {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #38bdf8;
+    }
+
+    .sub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 640px) { .sub-grid { grid-template-columns: 1fr; } }
+
+    .sub-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .list-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-light);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+    }
+
+    .badge-ok { color: #4ade80; font-weight: 700; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-head h3 { font-size: 1.1rem; }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .field input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .status-msg {
+      font-size: 0.85rem;
+      color: #38bdf8;
+      min-height: 18px;
+    }
+
+    .status-msg.error { color: var(--red); }
+    .status-msg.success { color: #4ade80; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brandLogo" onclick="handleBrandTap()" title="Tap 3 times to unlock">
+      MALIPESA <span>Aviator</span>
+    </div>
+    <div class="wallet-actions">
+      <div class="balance-box"><span id="balance">0.00</span> KES</div>
+      <button type="button" class="wallet-btn btn-deposit" onclick="openModal('depositModal')">Deposit</button>
+      <button type="button" class="wallet-btn btn-withdraw" onclick="openModal('withdrawModal')">Withdraw</button>
+      <a href="#guide" class="wallet-btn btn-guide-link">How It Works</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="console-card" id="adminConsole">
+      <div class="console-top">
+        <h2>Malipesa Control &amp; Predictor Desk</h2>
+        <button type="button" class="tab-btn" onclick="lockConsole()">Lock</button>
+      </div>
+
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="tabPredictor" onclick="switchTab('tabPredictor', this)">
+          Predictor Multipliers
+        </button>
+        <button type="button" class="tab-btn" data-tab="tabSettingsBonus" onclick="switchTab('tabSettingsBonus', this)">
+          Deposit &amp; Bonuses
+        </button>
+        <button type="button" class="tab-btn" data-tab="tabDeposits" onclick="switchTab('tabDeposits', this)">
+          Customer Deposits
+        </button>
+      </div>
+
+      <div class="tab-pane active" id="tabPredictor">
+        <div class="feed-header">
+          <span>UPCOMING MULTIPLIER SIGNALS</span>
+          <button type="button" class="tab-btn" onclick="refreshPredictions()">Refresh Signals</button>
+        </div>
+        <div class="predictor-grid" id="predictorGrid"></div>
+      </div>
+
+      <div class="tab-pane" id="tabSettingsBonus">
+        <div class="sub-grid">
+          <div class="sub-panel">
+            <h3>Quick M-Pesa Deposit (Lipwa)</h3>
+            <div class="field">
+              <label for="adminDepPhone">Customer Phone</label>
+              <input type="tel" id="adminDepPhone" placeholder="07XXXXXXXX" />
+            </div>
+            <div class="field">
+              <label for="adminDepAmount">Deposit Amount (KES)</label>
+              <input type="number" id="adminDepAmount" value="100" min="10" />
+            </div>
+            <div class="status-msg" id="adminDepStatus"></div>
+            <button type="button" class="action-btn btn-bet" onclick="adminTriggerDeposit()">
+              Trigger Deposit
+            </button>
+          </div>
+
+          <div class="sub-panel">
+            <h3>Give Bonus to Customer</h3>
+            <div class="field">
+              <label for="bonusCustomer">Customer Phone or ID</label>
+              <input type="text" id="bonusCustomer" placeholder="0712345678 or Player #1" />
+            </div>
+            <div class="field">
+              <label for="bonusAmount">Bonus Amount (KES)</label>
+              <input type="number" id="bonusAmount" value="50" min="1" />
+            </div>
+            <div class="status-msg" id="bonusStatus"></div>
+            <button type="button" class="action-btn btn-accent" onclick="giveCustomerBonus()">
+              Send Bonus
+            </button>
+          </div>
+        </div>
+
+        <div class="sub-panel">
+          <h3>Recent Bonuses Sent</h3>
+          <div class="list-box" id="bonusList"></div>
+        </div>
+      </div>
+
+      <div class="tab-pane" id="tabDeposits">
+        <div class="feed-header">
+          <span>CUSTOMER DEPOSIT LIST</span>
+          <span id="depositTotalText">Total: 0.00 KES</span>
+        </div>
+        <div class="list-box" id="depositList"></div>
+      </div>
+    </section>
+
+    <section class="intro-card">
+      <h1>Malipesa Aviator</h1>
+      <p>Track round multipliers, test timing strategies, and explore how crash rounds work.</p>
+    </section>
+
+    <div class="history-bar" id="historyBar"></div>
+
+    <section class="stage">
+      <canvas id="flightCanvas"></canvas>
+      <div class="plane-sprite idle" id="planeSprite">✈️</div>
+      <div class="hud">
+        <div class="hud-label" id="hudLabel">Taking off soon</div>
+        <div class="multiplier-display" id="multiplierDisplay">1.00x</div>
+      </div>
+    </section>
+
+    <section class="controls-grid">
+      <div class="bet-card">
+        <div class="bet-top">
+          <div class="stepper">
+            <button type="button" onclick="adjustStake(0, -50)">-</button>
+            <input type="number" id="stake0" value="50" min="10" />
+            <button type="button" onclick="adjustStake(0, 50)">+</button>
+          </div>
+        </div>
+        <div class="presets">
+          <button type="button" onclick="setStake(0, 50)">50</button>
+          <button type="button" onclick="setStake(0, 100)">100</button>
+          <button type="button" onclick="setStake(0, 500)">500</button>
+          <button type="button" onclick="setStake(0, 1000)">1,000</button>
+        </div>
+        <button type="button" class="action-btn btn-bet" id="btn0" onclick="handlePanelClick(0)">
+          BET 50.00 KES
+        </button>
+      </div>
+
+      <div class="bet-card">
+        <div class="bet-top">
+          <div class="stepper">
+            <button type="button" onclick="adjustStake(1, -50)">-</button>
+            <input type="number" id="stake1" value="100" min="10" />
+            <button type="button" onclick="adjustStake(1, 50)">+</button>
+          </div>
+        </div>
+        <div class="presets">
+          <button type="button" onclick="setStake(1, 50)">50</button>
+          <button type="button" onclick="setStake(1, 100)">100</button>
+          <button type="button" onclick="setStake(1, 500)">500</button>
+          <button type="button" onclick="setStake(1, 1000)">1,000</button>
+        </div>
+        <button type="button" class="action-btn btn-bet" id="btn1" onclick="handlePanelClick(1)">
+          BET 100.00 KES
+        </button>
+      </div>
+    </section>
+
+    <section class="feed-card">
+      <div class="feed-header">
+        <span>LIVE ROUND FEED</span>
+        <span id="playerCount">142 Players</span>
+      </div>
+      <div id="feedList"></div>
+    </section>
+
+    <section class="guide-card" id="guide">
+      <p><strong>How It Works:</strong> The multiplier climbs as the round progresses. Cashing out locks in the current multiplier before the round ends.</p>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="passcodeModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Enter Passcode Key</h3>
+        <button type="button" class="close-btn" onclick="closeModal('passcodeModal')">&times;</button>
+      </div>
+      <div class="field">
+        <label for="passcodeInput">Passcode</label>
+        <input type="password" id="passcodeInput" placeholder="Enter passcode" inputmode="numeric" />
+      </div>
+      <div class="status-msg" id="passcodeStatus"></div>
+      <button type="button" class="action-btn btn-accent" onclick="verifyPasscode()">Unlock Access</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="depositModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>

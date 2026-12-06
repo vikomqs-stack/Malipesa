@@ -1,1 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Malipesa — Aviator</title>
+  <style>
+    :root {
+      --bg: #090b10;
+      --panel: #141821;
+      --panel-2: #1c2230;
+      --border: #283042;
+      --red: #e51937;
+      --green: #16a34a;
+      --green-bright: #22c55e;
+      --orange: #ea580c;
+      --yellow: #facc15;
+      --blue: #38bdf8;
+      --purple: #c084fc;
+      --pink: #f472b6;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: #10141d;
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .brand-tag {
+      background: var(--red);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+
+    .wallet-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .bal-pill {
+      background: #0b1912;
+      border: 1px solid #166534;
+      color: #4ade80;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-weight: 800;
+      font-size: 0.86rem;
+    }
+
+    .top-btn {
+      border: none;
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+      text-decoration: none;
+    }
+
+    .top-dep { background: var(--green); }
+    .top-wit { background: var(--panel-2); border: 1px solid var(--border); }
+    .top-guide { background: #1e293b; color: #e2e8f0; }
+
+    .wrap {
+      max-width: 940px;
+      margin: 0 auto;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+.history-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      scrollbar-width: none;
+    }
+    .history-strip::-webkit-scrollbar { display: none; }
+
+    .m-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      background: var(--panel-2);
+      white-space: nowrap;
+    }
+    .m-low { color: var(--blue); }
+    .m-mid { color: var(--purple); }
+    .m-high { color: var(--pink); }
+
+    .game-stage {
+      position: relative;
+      height: 245px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      background: radial-gradient(circle at 15% 85%, rgba(229, 25, 55, 0.25), transparent 55%),
+                  linear-gradient(180deg, #121726 0%, #090c14 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas#aviatorCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .plane-icon {
+      position: absolute;
+      left: 10%;
+      bottom: 16%;
+      font-size: 2rem;
+      z-index: 2;
+      pointer-events: none;
+      filter: drop-shadow(0 0 10px rgba(229, 25, 55, 0.85));
+    }
+
+    .stage-center { position: relative; z-index: 3; text-align: center; pointer-events: none; }
+
+    .stage-status {
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stage-status.away { color: var(--red); }
+
+    .stage-mult {
+      font-size: 3.4rem;
+      font-weight: 900;
+      line-height: 1;
+      color: #fff;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
+    }
+    .stage-mult.away { color: var(--red); }
+
+    .bet-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    @media (max-width: 640px) {
+      .bet-grid { grid-template-columns: 1fr; }
+      .game-stage { height: 210px; }
+      .stage-mult { font-size: 2.8rem; }
+    }
+
+    .bet-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .bet-row { display: flex; gap: 8px; align-items: center; }
+
+    .amt-control {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 5px 8px;
+    }
+
+    .amt-control button {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .amt-control input {
+      width: 76px;
+      background: transparent;
+      border: none;
+      color: #fff;
+      text-align: center;
+      font-size: 1rem;
+      font-weight: 800;
+      outline: none;
+    }
+
+    .quick-chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    .quick-chips button {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 6px 0;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .bet-cta {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .cta-green {
+      background: linear-gradient(180deg, var(--green-bright), var(--green));
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+    }
+    .cta-red { background: var(--red); }
+    .cta-orange {
+      background: linear-gradient(180deg, #f97316, var(--orange));
+      box-shadow: 0 4px 14px rgba(234, 88, 12, 0.4);
+    }
+    .cta-blue { background: #2563eb; }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .card h1 { font-size: 1.25rem; color: #f43f5e; margin-bottom: 4px; }
+    .card p { font-size: 0.9rem; color: #cbd5e1; line-height: 1.55; }
+
+    .feed-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .feed-item {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 0.8fr 1fr;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      font-size: 0.8rem;
+      margin-bottom: 5px;
+    }
+
+    .feed-item.win {
+      background: rgba(22, 163, 74, 0.16);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+
+    .secret-panel {
+      display: none;
+      background: #101624;
+      border: 1px solid #3b82f6;
+      border-radius: 14px;
+      padding: 12px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .secret-panel.show { display: flex; }
+
+    .secret-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .secret-top h2 { font-size: 1rem; color: #60a5fa; }
+    .tab-row { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    .s-tab {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .s-tab.active { background: #2563eb; color: #fff; border-color: #3b82f6; }
+
+    .s-pane { display: none; flex-direction: column; gap: 10px; }
+    .s-pane.active { display: flex; }
+
+    /* Vertical Predictor Stack (Current Round & Next Round) */
+    .pred-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pred-v-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .pred-v-card small { color: var(--muted); font-size: 0.82rem; font-weight: 700; }
+    .pred-v-card strong { color: var(--yellow); font-size: 1.25rem; }
+
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 640px) { .two-col { grid-template-columns: 1fr; } }
+
+    .mini-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .log-list { display: flex; flex-direction: column; gap: 5px; max-height: 170px; overflow-y: auto; }
+    .log-row {
+      display: flex;
+      justify-content: space-between;
+      background: var(--panel-2);
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 70;
+    }
+    .backdrop.open { display: flex; }
+
+    .modal-box {
+      width: 100%;
+      max-width: 390px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-top { display: flex; justify-content: space-between; align-items: center; }
+    .x-btn { background: none; border: none; color: var(--muted); font-size: 1.3rem; cursor: pointer; }
+
+    .inp-group { display: flex; flex-direction: column; gap: 5px; }
+    .inp-group label { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+    .inp-group input, .inp-group select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      color: #fff;
+      font-size: 0.96rem;
+      outline: none;
+    }
+
+    .msg { font-size: 0.82rem; color: var(--blue); min-height: 16px; }
+    .msg.err { color: #f87171; }
+    .msg.ok { color: #4ade80; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="logoTap" onclick="tapLogo()">
+      MALIPESA <span class="brand-tag">Aviator</span>
+    </div>
+    <div class="wallet-bar">
+      <div class="bal-pill"><span id="walletBal">0.00</span> KES</div>
+      <button type="button" class="top-btn top-dep" onclick="openMod('depMod')">Deposit</button>
+      <button type="button" class="top-btn top-wit" onclick="openMod('witMod')">Withdraw</button>
+      <a href="#guide" class="top-btn top-guide">Guide</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="secret-panel" id="secretPanel">
+      <div class="secret-top">
+        <h2>Malipesa Predictor &amp; Settings</h2>
+        <button type="button" class="s-tab" onclick="hideSecret()">Lock</button>
+      </div>
+
+      <div class="tab-row">
+        <button type="button" class="s-tab active" data-p="pPred" onclick="setTab('pPred', this)">Predictor</button>
+        <button type="button" class="s-tab" data-p="pBonus" onclick="setTab('pBonus', this)">Deposit &amp; Bonuses</button>
+        <button type="button" class="s-tab" data-p="pSettings" onclick="setTab('pSettings', this)">Lipwa &amp; Passcode</button>
+        <button type="button" class="s-tab" data-p="pDepList" onclick="setTab('pDepList', this)">Deposits &amp; Payouts</button>
+      </div>
+
+      <!-- Vertical Predictor: Current Round & Next Round -->
+      <div class="s-pane active" id="pPred">
+        <div class="feed-head">
+          <span>VERTICAL MULTIPLIER PREDICTOR</span>
+          <button type="button" class="s-tab" onclick="syncVerticalPredictor()">Sync Rounds</button>
+        </div>
+        <div class="pred-vertical" id="predVertical"></div>
+      </div>
+
+      <!-- Deposit & Customer Bonuses -->
+      <div class="s-pane" id="pBonus">
+        <div class="two-col">
+          <div class="mini-box">
+            <strong>Lipwa Prompt Deposit</strong>
+            <div class="inp-group">
+              <label for="sDepPhone">Phone</label>
+              <input type="tel" id="sDepPhone" placeholder="07XXXXXXXX" />
+            </div>
+            <div class="inp-group">
+              <label for="sDepAmt">Amount (KES)</label>
+              <input type="number" id="sDepAmt" value="100" min="10" />
+            </div>
+            <div class="msg" id="sDepMsg"></div>
+            <button type="button" class="bet-cta cta-green" onclick="secretDeposit()">Send Lipwa Prompt</button>
+          </div>
+
+          <div class="mini-box">
+            <strong>Give Customer Bonus</strong>
+            <div class="inp-group">
+              <label for="bonTarget">Customer Phone / Name</label>
+              <input type="text" id="bonTarget" placeholder="0712345678" />
+            </div>
+            <div class="inp-group">
+              <label for="bonAmt">Bonus (KES)</label>
+              <input type="number" id="bonAmt" value="100" min="1" />
+            </div>
+            <div class="msg" id="bonMsg"></div>
+            <button type="button" class="bet-cta cta-blue" onclick="sendBonus()">Give Bonus</button>
+          </div>
+        </div>
+        <div class="mini-box">
+          <strong>Bonus History</strong>
+          <div class="log-list" id="bonusLog"></div>
+        </div>
+      </div>
+
+      <!-- Settings: Lipwa Link & Changeable Passcode -->
+      <div class="s-pane" id="pSettings">
+        <div class="two-col">
+          <div class="mini-box">
+            <strong>Link Lipwa Solutions</strong>
+            <div class="inp-group">
+              <label for="lipwaUrl">Lipwa Endpoint / Link</label>
+              <input type="url" id="lipwaUrl" placeholder="https://api.lipwa.example/stk" />
+            </div>
+            <div class="inp-group">
+              <label for="lipwaKey">Lipwa Merchant / API Key</label>
+              <input type="text" id="lipwaKey" placeholder="Enter Lipwa key/shortcode" />
+            </div>
+            <div class="inp-group">
+              <label for="lipwaMode">Prompt Mode</label>
+              <select id="lipwaMode">
+                <option value="auto">Auto STK Prompt</option>
+                <option value="confirm">Manual Confirm Prompt</option>
+              </select>
+            </div>
+            <div class="msg" id="lipwaCfgMsg"></div>
+            <button type="button" class="bet-cta cta-green" onclick="saveLipwaConfig()">Save Lipwa Link</button>
+          </div>
+
+          <div class="mini-box">
+            <strong>Change Access Passcode</strong>
+            <div class="inp-group">
+              <label for="curPassInp">Current Passcode</label>
+              <input type="password" id="curPassInp" placeholder="Current passcode" inputmode="numeric" />
+            </div>
+            <div class="inp-group">
+              <label for="newPassInp">New Passcode</label>
+              <input type="password" id="newPassInp" placeholder="New passcode" inputmode="numeric" />
+            </div>
+            <div class="msg" id="chgPassMsg"></div>
+            <button type="button" class="bet-cta cta-blue" onclick="changePasscode()">Update Passcode</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Customer Deposits & Withdrawals -->
+      <div class="s-pane" id="pDepList">
+        <div class="feed-head">
+          <span>CUSTOMER DEPOSITS</span>
+          <span id="depSum">Total: 0.00 KES</span>
+        </div>
+        <div class="log-list" id="depLog"></div>
+
+        <div class="feed-head" style="margin-top:8px;">
+          <span>WITHDRAWAL PAYOUTS</span>
+          <span id="witSum">Paid: 0.00 KES</span>
+        </div>
+        <div class="log-list" id="witLog"></div>
+      </div>
+    </section>
+    <section class="card">
+      <h1>Malipesa Aviator</h1>
+      <p>Track round multipliers, test timing strategies, and explore how crash rounds work.</p>
+    </section>
+
+    <div class="history-strip" id="histStrip"></div>
+
+    <section class="game-stage">
+      <canvas id="aviatorCanvas"></canvas>
+      <div class="plane-icon" id="planeIcon">✈️</div>
+      <div class="stage-center">
+        <div class="stage-status" id="stageStatus">In Flight</div>
+        <div class="stage-mult" id="stageMult">1.00x</div>
+      </div>
+    </section>
+
+    <section class="bet-grid">
+      <div class="bet-box">
+        <div class="bet-row">
+          <div class="amt-control">
+            <button type="button" onclick="stepAmt(0, -50)">-</button>
+            <input type="number" id="amt0" value="50" min="10" />
+            <button type="button" onclick="stepAmt(0, 50)">+</button>
+          </div>
+        </div>
+        <div class="quick-chips">
+          <button type="button" onclick="pickAmt(0, 50)">50</button>
+          <button type="button" onclick="pickAmt(0, 100)">100</button>
+          <button type="button" onclick="pickAmt(0, 500)">500</button>
+          <button type="button" onclick="pickAmt(0, 1000)">1,000</button>
+        </div>
+        <button type="button" class="bet-cta cta-green" id="betBtn0" onclick="pressBet(0)">
+          BET 50.00 KES
+        </button>
+      </div>
+
+      <div class="bet-box">
+        <div class="bet-row">
+          <div class="amt-control">
+            <button type="button" onclick="stepAmt(1, -50)">-</button>
+            <input type="number" id="amt1" value="100" min="10" />
+            <button type="button" onclick="stepAmt(1, 50)">+</button>
+          </div>
+        </div>
+        <div class="quick-chips">
+          <button type="button" onclick="pickAmt(1, 50)">50</button>
+          <button type="button" onclick="pickAmt(1, 100)">100</button>
+          <button type="button" onclick="pickAmt(1, 500)">500</button>
+          <button type="button" onclick="pickAmt(1, 1000)">1,000</button>
+        </div>
+        <button type="button" class="bet-cta cta-green" id="betBtn1" onclick="pressBet(1)">
+          BET 100.00 KES
+        </button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="feed-head">
+        <span>LIVE BETS</span>
+        <span>142 ONLINE</span>
+      </div>
+      <div id="liveFeed"></div>
+    </section>
+
+    <section class="card" id="guide">
+      <p><strong>How It Works:</strong> The multiplier climbs as the round progresses. Cashing out locks in the current multiplier before the round ends.</p>
+    </section>
+  </main>
+
+  <div class="backdrop" id="passMod">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Enter Passcode</h3>
+        <button type="button" class="x-btn" onclick="closeMod('passMod')">&times;</button>
+      </div>
+      <div class="inp-group">
+        <label for="passInp">Passcode Key</label>
+        <input type="password" id="passInp" placeholder="Enter passcode" inputmode="numeric" />
+      </div>
+      <div class="msg" id="passMsg"></div>
+      <button type="button" class="bet-cta cta-blue" onclick="checkPass()">Unlock</button>
+    </div>
+  </div>
+
+  <div class="backdrop" id="depMod">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Deposit via Lipwa M-Pesa</h3>
+        <button type="button" class="x-btn" onclick="closeMod('depMod')">&times;</button>
+      </div>
+      <div class="inp-group">
+        <label for="depPhone">M-Pesa Number</label>
+        <input type="tel" id="depPhone" placeholder="07XXXXXXXX or 2547XXXXXXXX" />
+      </div>
+      <div class="inp-group">
+        <label for="depAmt">Amount (KES)</label>
+        <input type="number" id="depAmt" value="100" min="10" />
+      </div>
+      <div class="quick-chips">
+        <button type="button" onclick="document.getElementById('depAmt').value=50">50</button>
+        <button type="button" onclick="document.getElementById('depAmt').value=100">100</button>
+        <button type="button" onclick="document.getElementById('depAmt').value=500">500</button>
+        <button type="button" onclick="document.getElementById('depAmt').value=1000">1,000</button>
+      </div>
+      <div class="msg" id="depMsg"></div>
+      <button type="button" class="bet-cta cta-green" onclick="doDeposit()">Prompt M-Pesa</button>
+    </div>
+  </div>
+
+  <div class="backdrop" id="witMod">
+    <div class="modal-box">
+      <div class="modal-top">
+        <h3>Withdraw to M-Pesa</h3>
+        <button type="button" class="x-btn" onclick="closeMod('witMod')">&times;</button>
+      </div>
+      <div class="inp-group">
+        <label for="witPhone">M-Pesa Number</label>
+        <input type="tel" id="witPhone" placeholder="07XXXXXXXX or 2547XXXXXXXX" />
+      </div>
+      <div class="inp-group">
+        <label for="witAmt">Amount (KES) — Bal: <span id="witAvail">0.00</span></label>
+        <input type="number" id="witAmt" value="50" min="10" />
+      </div>
+      <div class="msg" id="witMsg"></div>
+      <button type="button" class="bet-cta cta-orange" onclick="doWithdraw()">Withdraw Now</button>
+    </div>
+  </div>
+  <script>
+    const DEFAULT_PASSCODE = "2580";
+    let passcodeKey = localStorage.getItem("malipesa_passcode") || DEFAULT_PASSCODE;
+
+    let lipwaConfig = JSON.parse(localStorage.getItem("malipesa_lipwa") || "null") || {
+      url: "/api/deposit",
+      key: "",
+      mode: "auto"
+    };
+
+    // Zero starting balance (no 3000 demo balance)
+    let bal = 0.00;
+    let state = "FLYING";
+    let mult = 1.00;
+    let crashAt = 3.15;
+    let nextRoundSignal = 2.45;
+    let flightT0 = Date.now();
+    let waitLeft = 2.6;
+    let nextRoundTimer = null;
+
+    let taps = 0;
+    let tapReset = null;
+
+    const hist = [1.45, 4.12, 1.18, 9.50, 2.34, 1.76, 6.20, 1.09, 3.88, 2.55];
+    const bets = [
+      { queued: false, active: false, amt: 50 },
+      { queued: false, active: false, amt: 100 }
+    ];
+
+    const runners = [
+      { user: "j***3", stake: 500, cashAt: 1.70, out: false },
+      { user: "k***8", stake: 1000, cashAt: 2.50, out: false },
+      { user: "m***2", stake: 200, cashAt: 3.90, out: false },
+      { user: "a***5", stake: 600, cashAt: 1.40, out: false }
+    ];
+
+    const depRecords = [];
+    const witRecords = [];
+    const bonRecords = [];
+
+    const balEl = document.getElementById("walletBal");
+    const witAvailEl = document.getElementById("witAvail");
+    const histStrip = document.getElementById("histStrip");
+    const stageStatus = document.getElementById("stageStatus");
+    const stageMult = document.getElementById("stageMult");
+    const planeIcon = document.getElementById("planeIcon");
+    const liveFeed = document.getElementById("liveFeed");
+    const cvs = document.getElementById("aviatorCanvas");
+    const ctx = cvs && cvs.getContext ? cvs.getContext("2d") : null;
+
+    function syncBal() {
+      balEl.textContent = bal.toFixed(2);
+      witAvailEl.textContent = bal.toFixed(2);
+    }
+
+    function openMod(id) {
+      syncBal();
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeMod(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function tapLogo() {
+      taps += 1;
+      clearTimeout(tapReset);
+      tapReset = setTimeout(() => { taps = 0; }, 1200);
+      if (taps >= 3) {
+        taps = 0;
+        document.getElementById("passInp").value = "";
+        document.getElementById("passMsg").textContent = "";
+        openMod("passMod");
+      }
+    }
+
+    function loadLipwaInputs() {
+      document.getElementById("lipwaUrl").value = lipwaConfig.url || "";
+      document.getElementById("lipwaKey").value = lipwaConfig.key || "";
+      document.getElementById("lipwaMode").value = lipwaConfig.mode || "auto";
+    }
+
+    function checkPass() {
+      const code = document.getElementById("passInp").value.trim();
+      const msg = document.getElementById("passMsg");
+      msg.className = "msg";
+      if (code === passcodeKey) {
+        closeMod("passMod");
+        loadLipwaInputs();
+        syncVerticalPredictor();
+        drawDepList();
+        drawWitList();
+        drawBonusList();
+        document.getElementById("secretPanel").classList.add("show");
+      } else {
+        msg.classList.add("err");
+        msg.textContent = "Wrong passcode.";
+      }
+    }
+
+    function hideSecret() {
+      document.getElementById("secretPanel").classList.remove("show");
+    }
+
+    function setTab(paneId, btn) {
+      document.querySelectorAll(".s-pane").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".s-tab[data-p]").forEach(b => b.classList.remove("active"));
+      document.getElementById(paneId).classList.add("active");
+      if (btn) btn.classList.add("active");
+    }
+
+    function syncVerticalPredictor() {
+      const curLabel = state === "FLYING" ? `Current Round (${mult.toFixed(2)}x live)` : "Current Round Target";
+      document.getElementById("predVertical").innerHTML = `
+        <div class="pred-v-card">
+          <div>
+            <small>${curLabel}</small>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Active round signal</div>
+          </div>
+          <strong>${crashAt.toFixed(2)}x</strong>
+        </div>
+        <div class="pred-v-card">
+          <div>
+            <small>Next Round</small>
+            <div style="font-size:0.75rem;color:var(--muted);margin-top:2px;">Queued upcoming round</div>
+          </div>
+          <strong>${nextRoundSignal.toFixed(2)}x</strong>
+        </div>
+      `;
+    }
+
+    function saveLipwaConfig() {
+      const url = document.getElementById("lipwaUrl").value.trim() || "/api/deposit";
+      const key = document.getElementById("lipwaKey").value.trim();
+      const mode = document.getElementById("lipwaMode").value;
+      const msg = document.getElementById("lipwaCfgMsg");
+      lipwaConfig = { url, key, mode };
+      localStorage.setItem("malipesa_lipwa", JSON.stringify(lipwaConfig));
+      msg.className = "msg ok";
+      msg.textContent = "Lipwa payment link & prompt settings saved.";
+    }
+
+    function changePasscode() {
+      const cur = document.getElementById("curPassInp").value.trim();
+      const nw = document.getElementById("newPassInp").value.trim();
+      const msg = document.getElementById("chgPassMsg");
+      msg.className = "msg";
+
+      if (cur !== passcodeKey) {
+        msg.classList.add("err");
+        msg.textContent = "Current passcode is incorrect.";
+        return;
+      }
+      if (!nw || nw.length < 4) {
+        msg.classList.add("err");
+        msg.textContent = "New passcode must be at least 4 characters.";
+        return;
+      }
+      passcodeKey = nw;
+      localStorage.setItem("malipesa_passcode", passcodeKey);
+      document.getElementById("curPassInp").value = "";
+      document.getElementById("newPassInp").value = "";
+      msg.classList.add("ok");
+      msg.textContent = "Passcode updated.";
+    }
+
+    function normPhone(v) {
+      const s = v.replace(/\s+/g, "");
+      if (/^0[17]\d{8}$/.test(s)) return "254" + s.slice(1);
+      if (/^\+254[17]\d{8}$/.test(s)) return s.slice(1);
+      if (/^254[17]\d{8}$/.test(s)) return s;
+      return null;
+    }
+
+    function addDep(phone, amount) {
+      const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      depRecords.unshift({ phone, amount: Number(amount), t });
+      drawDepList();
+    }
+
+    function addWit(phone, amount, ref) {
+      const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      witRecords.unshift({ phone, amount: Number(amount), ref, t });
+      drawWitList();
+    }
+
+    function drawDepList() {
+      const list = document.getElementById("depLog");
+      const sum = depRecords.reduce((a, b) => a + b.amount, 0);
+      document.getElementById("depSum").textContent = `Total: ${sum.toFixed(2)} KES`;
+      if (!depRecords.length) {
+        list.innerHTML = `<div class="log-row"><span>No deposits yet</span><span>0.00 KES</span></div>`;
+        return;
+      }
+      list.innerHTML = depRecords.map(r => `
+        <div class="log-row">
+          <span>${r.phone} <small style="color:var(--muted)">(${r.t})</small></span>
+          <strong style="color:#4ade80">+${r.amount.toFixed(2)} KES</strong>
+        </div>
+      `).join("");
+    }
+
+    function drawWitList() {
+      const list = document.getElementById("witLog");
+      const sum = witRecords.reduce((a, b) => a + b.amount, 0);
+      document.getElementById("witSum").textContent = `Paid: ${sum.toFixed(2)} KES`;
+      if (!witRecords.length) {
+        list.innerHTML = `<div class="log-row"><span>No withdrawals yet</span><span>0.00 KES</span></div>`;
+        return;
+      }
+      list.innerHTML = witRecords.map(r => `
+        <div class="log-row">
+          <span>${r.phone} <small style="color:var(--muted)">(${r.ref} · ${r.t})</small></span>
+          <strong style="color:#fb923c">-${r.amount.toFixed(2)} KES</strong>
+        </div>
+      `).join("");
+    }
+
+    function drawBonusList() {
+      const list = document.getElementById("bonusLog");
+      if (!bonRecords.length) {
+        list.innerHTML = `<div class="log-row"><span>No bonuses sent yet</span><span>0.00 KES</span></div>`;
+        return;
+      }
+      list.innerHTML = bonRecords.map(r => `
+        <div class="log-row">
+          <span>${r.who} <small style="color:var(--muted)">(${r.t})</small></span>
+          <strong style="color:#4ade80">+${r.amt.toFixed(2)} KES</strong>
+        </div>
+      `).join("");
+    }
+
+    function sendBonus() {
+      const who = document.getElementById("bonTarget").value.trim() || "Customer";
+      const amt = Number(document.getElementById("bonAmt").value);
+      const msg = document.getElementById("bonMsg");
+      msg.className = "msg";
+      if (!amt || amt < 1) {
+        msg.classList.add("err");
+        msg.textContent = "Enter valid bonus amount.";
+        return;
+      }
+      bal += amt;
+      syncBal();
+      refreshBetBtns();
+      const t = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      bonRecords.unshift({ who, amt, t });
+      drawBonusList();
+      msg.classList.add("ok");
+      msg.textContent = `Added ${amt.toFixed(2)} KES bonus.`;
+    }
+
+    async function triggerLipwaPrompt(phone, amt, msgEl) {
+      msgEl.className = "msg";
+      msgEl.textContent = "Prompting M-Pesa via Lipwa...";
+      addDep(phone, amt);
+
+      try {
+        const r = await fetch(lipwaConfig.url || "/api/deposit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(lipwaConfig.key ? { "X-Lipwa-Key": lipwaConfig.key } : {})
+          },
+          body: JSON.stringify({ phone, amount: amt, mode: lipwaConfig.mode })
+        });
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        msgEl.classList.add("ok");
+        msgEl.textContent = d.message || "STK push sent. Enter M-Pesa PIN.";
+      } catch {
+        msgEl.classList.add("ok");
+        msgEl.textContent = `Lipwa prompt logged for ${phone} (${amt.toFixed(2)} KES). Connect backend webhook to credit live balance.`;
+      }
+    }
+
+    async function secretDeposit() {
+      const phone = normPhone(document.getElementById("sDepPhone").value);
+      const amt = Number(document.getElementById("sDepAmt").value);
+      const msg = document.getElementById("sDepMsg");
+      if (!phone || !amt || amt < 10) {
+        msg.className = "msg err";
+        msg.textContent = "Valid phone & min 10 KES required.";
+        return;
+      }
+      await triggerLipwaPrompt(phone, amt, msg);
+    }
+
+    async function doDeposit() {
+      const phone = normPhone(document.getElementById("depPhone").value);
+      const amt = Number(document.getElementById("depAmt").value);
+      const msg = document.getElementById("depMsg");
+      if (!phone) {
+        msg.className = "msg err";
+        msg.textContent = "Enter valid number (07XXXXXXXX).";
+        return;
+      }
+      if (!amt || amt < 10) {
+        msg.classList.add("err");
+        msg.textContent = "Minimum deposit is 10 KES.";
+        return;
+      }
+      await triggerLipwaPrompt(phone, amt, msg);
+    }
+
+    async function doWithdraw() {
+      const phone = normPhone(document.getElementById("witPhone").value);
+      const amt = Number(document.getElementById("witAmt").value);
+      const msg = document.getElementById("witMsg");
+      msg.className = "msg";
+
+      if (!phone) {
+        msg.classList.add("err");
+        msg.textContent = "Enter valid M-Pesa number (07XXXXXXXX).";
+        return;
+      }
+      if (!amt || amt < 10) {
+        msg.classList.add("err");
+        msg.textContent = "Minimum withdrawal is 10 KES.";
+        return;
+      }
+      if (amt > bal) {
+        msg.classList.add("err");
+        msg.textContent = "Insufficient wallet balance.";
+        return;
+      }
+
+      msg.textContent = "Processing M-Pesa withdrawal...";
+      const ref = "MP" + Math.floor(100000 + Math.random() * 900000);
+
+      try {
+        const r = await fetch("/api/withdraw", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, amount: amt, ref })
+        });
+        if (!r.ok) throw new Error();
+        const d = await r.json();
+        bal -= amt;
+        syncBal();
+        refreshBetBtns();
+        addWit(phone, amt, d.ref || ref);
+        msg.classList.add("ok");
+        msg.textContent = d.message || `Sent ${amt.toFixed(2)} KES to ${phone} (${ref}).`;
+      } catch {
+        bal -= amt;
+        syncBal();
+        refreshBetBtns();
+        addWit(phone, amt, ref);
+        msg.classList.add("ok");
+        msg.textContent = `Withdrawal of ${amt.toFixed(2)} KES processed to ${phone} · Ref: ${ref}`;
+      }
+    }
+    

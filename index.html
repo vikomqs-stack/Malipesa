@@ -1277,3 +1277,262 @@ function drawHist() {
   </script>
 </body>
 </html>
+<style>
+  .auth-btn {
+    background: #2563eb;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .auth-btn.logged {
+    background: #1e293b;
+    border: 1px solid #334155;
+    color: #38bdf8;
+  }
+  .auth-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .auth-tab {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 8px;
+    border-radius: 8px;
+    font-weight: 800;
+    font-size: 0.82rem;
+    cursor: pointer;
+  }
+  .auth-tab.active {
+    background: #2563eb;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+</style>
+
+<div class="backdrop" id="authMod">
+  <div class="modal-box">
+    <div class="modal-top">
+      <h3 id="authTitle">Player Account</h3>
+      <button type="button" class="x-btn" onclick="closeMod('authMod')">&times;</button>
+    </div>
+
+    <div id="authForms">
+      <div class="auth-tabs" style="margin-bottom:10px;">
+        <button type="button" class="auth-tab active" id="tabLoginBtn" onclick="switchAuthMode('login')">Log In</button>
+        <button type="button" class="auth-tab" id="tabRegBtn" onclick="switchAuthMode('register')">Register</button>
+      </div>
+
+      <div class="inp-group" id="regNameGroup" style="display:none;margin-bottom:8px;">
+        <label for="authName">Full Name / Username</label>
+        <input type="text" id="authName" placeholder="e.g. Brian Kamau" />
+      </div>
+
+      <div class="inp-group" style="margin-bottom:8px;">
+        <label for="authPhone">M-Pesa Phone Number</label>
+        <input type="tel" id="authPhone" placeholder="07XXXXXXXX or 2547XXXXXXXX" />
+      </div>
+
+      <div class="inp-group" style="margin-bottom:10px;">
+        <label for="authPass">Password / 4-Digit PIN</label>
+        <input type="password" id="authPass" placeholder="Enter PIN or password" />
+      </div>
+
+      <div class="msg" id="authMsg" style="margin-bottom:8px;"></div>
+      <button type="button" class="bet-cta cta-green" id="authSubmitBtn" onclick="submitAuth()">Log In</button>
+    </div>
+
+    <div id="authProfile" style="display:none;flex-direction:column;gap:10px;">
+      <div class="mini-box">
+        <div><small style="color:var(--muted)">Player Name</small><br /><strong id="profName">-</strong></div>
+        <div><small style="color:var(--muted)">M-Pesa Phone</small><br /><strong id="profPhone">-</strong></div>
+        <div><small style="color:var(--muted)">Wallet Balance</small><br /><strong style="color:#4ade80" id="profBal">0.00 KES</strong></div>
+      </div>
+      <button type="button" class="bet-cta cta-red" onclick="logoutPlayer()">Log Out</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let usersDB = JSON.parse(localStorage.getItem("malipesa_users") || "{}");
+  let currentUserPhone = localStorage.getItem("malipesa_session") || "";
+
+  function saveUsersDB() {
+    if (currentUserPhone && usersDB[currentUserPhone]) {
+      usersDB[currentUserPhone].balance = Number(bal.toFixed(2));
+    }
+    localStorage.setItem("malipesa_users", JSON.stringify(usersDB));
+  }
+
+  // Inject Login / Register button into topbar
+  (function initAuthUI() {
+    const bar = document.querySelector(".wallet-bar");
+    if (bar && !document.getElementById("authNavBtn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "authNavBtn";
+      btn.className = "auth-btn";
+      btn.textContent = "Login / Register";
+      btn.onclick = () => openAuthModal();
+      bar.appendChild(btn);
+    }
+  })();
+
+  let authMode = "login";
+  function switchAuthMode(mode) {
+    authMode = mode;
+    const isReg = mode === "register";
+    document.getElementById("tabLoginBtn").classList.toggle("active", !isReg);
+    document.getElementById("tabRegBtn").classList.toggle("active", isReg);
+    document.getElementById("regNameGroup").style.display = isReg ? "flex" : "none";
+    document.getElementById("authSubmitBtn").textContent = isReg ? "Create Account" : "Log In";
+    document.getElementById("authMsg").textContent = "";
+    document.getElementById("authMsg").className = "msg";
+  }
+
+  function openAuthModal() {
+    const loggedIn = Boolean(currentUserPhone && usersDB[currentUserPhone]);
+    document.getElementById("authForms").style.display = loggedIn ? "none" : "block";
+    document.getElementById("authProfile").style.display = loggedIn ? "flex" : "none";
+    if (loggedIn) {
+      const u = usersDB[currentUserPhone];
+      document.getElementById("authTitle").textContent = "My Account";
+      document.getElementById("profName").textContent = u.name;
+      document.getElementById("profPhone").textContent = u.phone;
+      document.getElementById("profBal").textContent = `${bal.toFixed(2)} KES`;
+    } else {
+      document.getElementById("authTitle").textContent = "Player Login / Register";
+      switchAuthMode("login");
+    }
+    openMod("authMod");
+  }
+
+  function refreshAuthNav() {
+    const btn = document.getElementById("authNavBtn");
+    if (!btn) return;
+    if (currentUserPhone && usersDB[currentUserPhone]) {
+      const u = usersDB[currentUserPhone];
+      btn.classList.add("logged");
+      btn.textContent = u.name.split(" ")[0] + " (" + u.phone.slice(-4) + ")";
+      const depPhoneInp = document.getElementById("depPhone");
+      const witPhoneInp = document.getElementById("witPhone");
+      if (depPhoneInp && !depPhoneInp.value) depPhoneInp.value = u.phone;
+      if (witPhoneInp && !witPhoneInp.value) witPhoneInp.value = u.phone;
+    } else {
+      btn.classList.remove("logged");
+      btn.textContent = "Login / Register";
+    }
+  }
+
+  function submitAuth() {
+    const phone = normPhone(document.getElementById("authPhone").value);
+    const pass = document.getElementById("authPass").value.trim();
+    const name = document.getElementById("authName").value.trim();
+    const msg = document.getElementById("authMsg");
+    msg.className = "msg";
+
+    if (!phone) {
+      msg.classList.add("err");
+      msg.textContent = "Enter a valid Kenyan phone number (07XXXXXXXX).";
+      return;
+    }
+    if (!pass || pass.length < 4) {
+      msg.classList.add("err");
+      msg.textContent = "Password / PIN must be at least 4 characters.";
+      return;
+    }
+
+    if (authMode === "register") {
+      if (!name) {
+        msg.classList.add("err");
+        msg.textContent = "Enter your name or username.";
+        return;
+      }
+      if (usersDB[phone]) {
+        msg.classList.add("err");
+        msg.textContent = "Phone already registered. Switch to Log In.";
+        return;
+      }
+      usersDB[phone] = { name, phone, pass, balance: 0.00 };
+      currentUserPhone = phone;
+      bal = 0.00;
+      localStorage.setItem("malipesa_session", phone);
+      saveUsersDB();
+      syncBal();
+      refreshBetBtns();
+      refreshAuthNav();
+      closeMod("authMod");
+      return;
+    }
+
+    const user = usersDB[phone];
+    if (!user || user.pass !== pass) {
+      msg.classList.add("err");
+      msg.textContent = "Invalid phone number or password.";
+      return;
+    }
+
+    currentUserPhone = phone;
+    bal = Number(user.balance || 0);
+    localStorage.setItem("malipesa_session", phone);
+    syncBal();
+    refreshBetBtns();
+    refreshAuthNav();
+    closeMod("authMod");
+  }
+
+  function logoutPlayer() {
+    saveUsersDB();
+    currentUserPhone = "";
+    localStorage.removeItem("malipesa_session");
+    bal = 0.00;
+    syncBal();
+    refreshBetBtns();
+    refreshAuthNav();
+    closeMod("authMod");
+  }
+
+  // Require login before placing a bet, and persist balance changes per user
+  const _origPressBet = pressBet;
+  pressBet = function(i) {
+    if (!currentUserPhone || !usersDB[currentUserPhone]) {
+      openAuthModal();
+      return;
+    }
+    _origPressBet(i);
+    saveUsersDB();
+  };
+
+  // Credit bonus to matching registered phone if found, plus active session
+  const _origSendBonus = sendBonus;
+  sendBonus = function() {
+    const rawTarget = document.getElementById("bonTarget").value.trim();
+    const amt = Number(document.getElementById("bonAmt").value);
+    const normTarget = normPhone(rawTarget);
+    if (normTarget && usersDB[normTarget] && amt >= 1) {
+      usersDB[normTarget].balance = Number((usersDB[normTarget].balance + amt).toFixed(2));
+      localStorage.setItem("malipesa_users", JSON.stringify(usersDB));
+    }
+    _origSendBonus();
+    saveUsersDB();
+  };
+
+  const _origSyncBal = syncBal;
+  syncBal = function() {
+    _origSyncBal();
+    saveUsersDB();
+  };
+
+  // Restore active player session on load
+  if (currentUserPhone && usersDB[currentUserPhone]) {
+    bal = Number(usersDB[currentUserPhone].balance || 0);
+    syncBal();
+    refreshBetBtns();
+  }
+  refreshAuthNav();
+</script>

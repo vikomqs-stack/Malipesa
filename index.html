@@ -1033,3 +1033,247 @@
       }
     }
     
+function drawHist() {
+      histStrip.innerHTML = hist.map(v => {
+        const c = v < 2 ? "m-low" : v < 10 ? "m-mid" : "m-high";
+        return `<span class="m-pill ${c}">${v.toFixed(2)}x</span>`;
+      }).join("");
+    }
+
+    function pickAmt(i, v) {
+      const inp = document.getElementById(`amt${i}`);
+      inp.value = Math.max(10, v);
+      bets[i].amt = Number(inp.value);
+      refreshBetBtns();
+    }
+
+    function stepAmt(i, d) {
+      const inp = document.getElementById(`amt${i}`);
+      inp.value = Math.max(10, Number(inp.value || 10) + d);
+      bets[i].amt = Number(inp.value);
+      refreshBetBtns();
+    }
+
+    [0, 1].forEach(i => {
+      document.getElementById(`amt${i}`).addEventListener("input", e => {
+        bets[i].amt = Math.max(10, Number(e.target.value || 10));
+        refreshBetBtns();
+      });
+    });
+
+    function pressBet(i) {
+      const b = bets[i];
+      const stake = Math.max(10, Number(document.getElementById(`amt${i}`).value || 10));
+      b.amt = stake;
+
+      if (state === "FLYING" && b.active) {
+        bal += stake * mult;
+        b.active = false;
+        syncBal();
+        refreshBetBtns();
+        return;
+      }
+
+      if (b.queued) {
+        bal += b.amt;
+        b.queued = false;
+        syncBal();
+        refreshBetBtns();
+        return;
+      }
+
+      if (!b.active) {
+        if (bal < stake) {
+          openMod("depMod");
+          return;
+        }
+        bal -= stake;
+        b.queued = true;
+        syncBal();
+        refreshBetBtns();
+      }
+    }
+
+    function refreshBetBtns() {
+      [0, 1].forEach(i => {
+        const btn = document.getElementById(`betBtn${i}`);
+        const b = bets[i];
+        btn.className = "bet-cta";
+        if (state === "FLYING" && b.active) {
+          btn.classList.add("cta-orange");
+          btn.textContent = `CASH OUT ${(b.amt * mult).toFixed(2)} KES`;
+        } else if (b.queued) {
+          btn.classList.add("cta-red");
+          btn.textContent = `CANCEL ${b.amt.toFixed(0)} KES`;
+        } else {
+          btn.classList.add("cta-green");
+          btn.textContent = `BET ${b.amt.toFixed(2)} KES`;
+        }
+      });
+    }
+
+    function drawFeed() {
+      const out = [];
+      bets.forEach((b, i) => {
+        if (b.active || b.queued) {
+          out.push(`<div class="feed-item"><strong>You #${i + 1}</strong><span>${b.amt} KES</span><span>-</span><span>${state === "FLYING" && b.active ? "Flying" : "Queued"}</span></div>`);
+        }
+      });
+      runners.forEach(r => {
+        out.push(`<div class="feed-item ${r.out ? "win" : ""}"><span style="color:#cbd5e1">${r.user}</span><span>${r.stake} KES</span><span>${r.out ? r.cashAt.toFixed(2) + "x" : "-"}</span><span>${r.out ? (r.stake * r.cashAt).toFixed(0) + " KES" : "-"}</span></div>`);
+      });
+      liveFeed.innerHTML = out.join("");
+    }
+
+    function rollMultiplier() {
+      const r = Math.random();
+      if (r < 0.14) return Number((1.05 + Math.random() * 0.45).toFixed(2));
+      if (r < 0.72) return Number((1.50 + Math.random() * 2.60).toFixed(2));
+      return Number(Math.min(18, 4.10 + Math.random() * 9.5).toFixed(2));
+    }
+
+    function goWait() {
+      clearTimeout(nextRoundTimer);
+      state = "WAITING";
+      waitLeft = 2.4;
+      mult = 1.00;
+      stageStatus.className = "stage-status";
+      stageMult.className = "stage-mult";
+      planeIcon.style.left = "10%";
+      planeIcon.style.bottom = "16%";
+      planeIcon.style.transform = "rotate(0deg)";
+      runners.forEach(r => {
+        r.out = false;
+        r.cashAt = Number((1.2 + Math.random() * 3.8).toFixed(2));
+      });
+      syncVerticalPredictor();
+      refreshBetBtns();
+      drawFeed();
+    }
+
+    function goFly() {
+      clearTimeout(nextRoundTimer);
+      state = "FLYING";
+      flightT0 = Date.now();
+      mult = 1.00;
+      crashAt = nextRoundSignal;
+      nextRoundSignal = rollMultiplier();
+      stageStatus.className = "stage-status";
+      stageStatus.textContent = "In Flight";
+      stageMult.className = "stage-mult";
+      bets.forEach(b => {
+        if (b.queued) {
+          b.queued = false;
+          b.active = true;
+        }
+      });
+      syncVerticalPredictor();
+      refreshBetBtns();
+      drawFeed();
+    }
+
+    function goAway() {
+      clearTimeout(nextRoundTimer);
+      state = "AWAY";
+      mult = crashAt;
+      stageStatus.textContent = "FLEW AWAY!";
+      stageStatus.classList.add("away");
+      stageMult.textContent = crashAt.toFixed(2) + "x";
+      stageMult.classList.add("away");
+      bets.forEach(b => { b.active = false; });
+      hist.unshift(crashAt);
+      if (hist.length > 14) hist.pop();
+      drawHist();
+      syncVerticalPredictor();
+      refreshBetBtns();
+      nextRoundTimer = setTimeout(goWait, 1800);
+    }
+
+    function renderCanvas(p, waveOffset) {
+      if (!ctx || !cvs) return;
+      const w = cvs.width = Math.max(1, cvs.offsetWidth);
+      const h = cvs.height = Math.max(1, cvs.offsetHeight);
+      ctx.clearRect(0, 0, w, h);
+
+      if (state !== "FLYING") return;
+      const t = Math.min(1, p);
+      const x0 = w * 0.10;
+      const y0 = h * 0.84;
+      const x1 = x0 + t * (w * 0.68);
+      const y1 = Math.max(24, y0 - Math.pow(t, 1.15) * (h * 0.56) + waveOffset);
+
+      const g = ctx.createLinearGradient(0, y1, 0, y0);
+      g.addColorStop(0, "rgba(229, 25, 55, 0.36)");
+      g.addColorStop(1, "rgba(229, 25, 55, 0)");
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x1 * 0.55, y0 + waveOffset * 0.4, x1, y1);
+      ctx.lineTo(x1, y0);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.quadraticCurveTo(x1 * 0.55, y0 + waveOffset * 0.4, x1, y1);
+      ctx.strokeStyle = "#e51937";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+
+    let prevNow = Date.now();
+    function tick() {
+      const now = Date.now();
+      const dt = Math.min(0.25, Math.max(0.02, (now - prevNow) / 1000));
+      prevNow = now;
+
+      if (state === "WAITING") {
+        waitLeft -= dt;
+        stageStatus.textContent = `Next round in ${Math.max(0, waitLeft).toFixed(1)}s`;
+        stageMult.textContent = "1.00x";
+        renderCanvas(0, 0);
+        if (waitLeft <= 0) goFly();
+      } else if (state === "FLYING") {
+        const sec = (now - flightT0) / 1000;
+        // Complex non-linear climb with unpredictable speed bursts
+        const burst = Math.sin(sec * 2.7) * 0.08 + Math.cos(sec * 1.3) * 0.06;
+        mult = Number(Math.max(1.00, Math.pow(Math.E, (0.21 + burst) * sec)).toFixed(2));
+        stageMult.textContent = mult.toFixed(2) + "x";
+        refreshBetBtns();
+
+        let changed = false;
+        runners.forEach(r => {
+          if (!r.out && mult >= r.cashAt) {
+            r.out = true;
+            changed = true;
+          }
+        });
+        if (changed) drawFeed();
+
+        const prog = Math.min(1, sec / 5.5);
+        const wavePct = Math.sin(sec * 4.2) * 3.2;
+        const angle = -6 - prog * 18 + Math.cos(sec * 3.8) * 7;
+
+        planeIcon.style.left = `${10 + prog * 64}%`;
+        planeIcon.style.bottom = `${Math.max(12, 16 + Math.pow(prog, 1.15) * 52 + wavePct)}%`;
+        planeIcon.style.transform = `rotate(${angle}deg)`;
+        renderCanvas(prog, wavePct * 2.2);
+
+        if (mult >= crashAt) {
+          goAway();
+        }
+      }
+    }
+
+    drawHist();
+    syncBal();
+    syncVerticalPredictor();
+    drawDepList();
+    drawWitList();
+    drawBonusList();
+    goFly();
+    setInterval(tick, 85);
+  </script>
+</body>
+</html>

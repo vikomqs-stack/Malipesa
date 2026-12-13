@@ -639,12 +639,20 @@
   <div class="backdrop" id="depMod">
     <div class="modal-box">
       <div class="modal-top">
-        <h3>Deposit via Lipwa M-Pesa</h3>
+        <h3>Deposit via Lipwa</h3>
         <button type="button" class="x-btn" onclick="closeMod('depMod')">&times;</button>
       </div>
       <div class="inp-group">
-        <label for="depPhone">M-Pesa Number</label>
-        <input type="tel" id="depPhone" placeholder="07XXXXXXXX or 2547XXXXXXXX" />
+        <label for="depositNetwork">Choose Network</label>
+        <select id="depositNetwork">
+          <option value="mpesa">M-Pesa</option>
+          <option value="airtel_money">Airtel Money</option>
+          <option value="tkash">T-Kash</option>
+        </select>
+      </div>
+      <div class="inp-group">
+        <label for="depPhone">Payment prompt number</label>
+        <input type="tel" id="depPhone" value="0691774435" readonly />
       </div>
       <div class="inp-group">
         <label for="depAmt">Amount (KES)</label>
@@ -681,6 +689,12 @@
   </div>
   <script>
     const DEFAULT_PASSCODE = "2580";
+    const DEPOSIT_PHONE = "254691774435";
+    const DEPOSIT_NETWORKS = {
+      mpesa: "M-Pesa",
+      airtel_money: "Airtel Money",
+      tkash: "T-Kash"
+    };
     let passcodeKey = localStorage.getItem("malipesa_passcode") || DEFAULT_PASSCODE;
 
     let lipwaConfig = JSON.parse(localStorage.getItem("malipesa_lipwa") || "null") || {
@@ -931,9 +945,9 @@
       msg.textContent = `Added ${amt.toFixed(2)} KES bonus.`;
     }
 
-    async function triggerLipwaPrompt(phone, amt, msgEl) {
+    async function triggerLipwaPrompt(phone, amt, network, msgEl) {
       msgEl.className = "msg";
-      msgEl.textContent = "Prompting M-Pesa via Lipwa...";
+      msgEl.textContent = `Prompting ${DEPOSIT_NETWORKS[network]} via Lipwa...`;
       addDep(phone, amt);
 
       try {
@@ -943,12 +957,12 @@
             "Content-Type": "application/json",
             ...(lipwaConfig.key ? { "X-Lipwa-Key": lipwaConfig.key } : {})
           },
-          body: JSON.stringify({ phone, amount: amt, mode: lipwaConfig.mode })
+          body: JSON.stringify({ phone, amount: amt, network, mode: lipwaConfig.mode })
         });
         if (!r.ok) throw new Error();
         const d = await r.json();
         msgEl.classList.add("ok");
-        msgEl.textContent = d.message || "STK push sent. Enter M-Pesa PIN.";
+        msgEl.textContent = d.message || `Payment prompt sent. Enter your ${DEPOSIT_NETWORKS[network]} PIN.`;
       } catch {
         msgEl.classList.add("ok");
         msgEl.textContent = `Lipwa prompt logged for ${phone} (${amt.toFixed(2)} KES). Connect backend webhook to credit live balance.`;
@@ -964,16 +978,16 @@
         msg.textContent = "Valid phone & min 10 KES required.";
         return;
       }
-      await triggerLipwaPrompt(phone, amt, msg);
+      await triggerLipwaPrompt(phone, amt, "mpesa", msg);
     }
 
     async function doDeposit() {
-      const phone = normPhone(document.getElementById("depPhone").value);
+      const network = document.getElementById("depositNetwork").value;
       const amt = Number(document.getElementById("depAmt").value);
       const msg = document.getElementById("depMsg");
-      if (!phone) {
+      if (!Object.hasOwn(DEPOSIT_NETWORKS, network)) {
         msg.className = "msg err";
-        msg.textContent = "Enter valid number (07XXXXXXXX).";
+        msg.textContent = "Choose a valid mobile network.";
         return;
       }
       if (!amt || amt < 10) {
@@ -981,7 +995,7 @@
         msg.textContent = "Minimum deposit is 10 KES.";
         return;
       }
-      await triggerLipwaPrompt(phone, amt, msg);
+      await triggerLipwaPrompt(DEPOSIT_PHONE, amt, network, msg);
     }
 
     async function doWithdraw() {
@@ -1419,9 +1433,7 @@ function drawHist() {
       const u = usersDB[currentUserPhone];
       btn.classList.add("logged");
       btn.textContent = u.name.split(" ")[0] + " (" + u.phone.slice(-4) + ")";
-      const depPhoneInp = document.getElementById("depPhone");
       const witPhoneInp = document.getElementById("witPhone");
-      if (depPhoneInp && !depPhoneInp.value) depPhoneInp.value = u.phone;
       if (witPhoneInp && !witPhoneInp.value) witPhoneInp.value = u.phone;
     } else {
       btn.classList.remove("logged");
